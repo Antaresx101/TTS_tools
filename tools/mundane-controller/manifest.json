@@ -1,11 +1,19 @@
 {
   "stable": {
-    "version": "3.1.1",
+    "version": "3.2.0",
     "notes": [
-    "Heavy Hand Weapon rule adjusted, supports Mounted fighters now"
+    "Spyrer special abilities (invulerable saves)",
+    "Rerolls reworked and Reroll/Modifier to Wound added",
+    "Performance improvements / faster loading",
+    "Game-setup like Deployment Zone, Crew Table, etc. now manually selectable"
     ]
   },
   "history": [
+    {"version": "3.1.1",
+    "notes": [
+    "Heavy Hand Weapon rule adjusted, supports Mounted fighters now"
+    ]
+    },
     {"version": "3.1.0",
     "notes": [
     "Loading and performance improvements",

@@ -1,5 +1,3 @@
--- TTS-SELFUPDATE:mundane-controller
---
 local CONTROLLER_NAME = "Mundane Controller"
 local VERSION = "?"
 local TEAM_TAG = "Mundane Team_"
@@ -495,9 +493,29 @@ statuses = { "active", "suppressed" } },
 { name = "Vox Array", desc = "", costs = { group_activation = "F" } },
 { name = "Magnacles", desc = "", action = "D", type = "close", label = "Restrain",
 statuses = { "engaged" }, restrain = { test = "agility", fail = "webbed", freeBy = "S" } },
+{ name = "Orrus Hunting Rig", desc = "", tierInv = { 6, 5, 4 } },
+{ name = "Sovereign Hunting Rig", desc = "", tierInv = { 6, 5 } },
+{ name = "Yeld Hunting Rig", desc = "", tierCover = { tier = 2, bonus = 1 } },
 { name = "Corpse Grinder Cult Icon", desc = "", action = "S", type = "utility", label = "Enrage",
 statuses = { "active" },
 enrage = { range = 6, dice = 3, stat = "M", needReady = true, needStatus = "active" } },
+}
+RULES.abilities = {
+{ name = "Frenzied", desc = "", condition = "frenzy" },
+{ name = "Fear Inducing", desc = "", condition = "fearsome" },
+{ name = "Precognition", desc = "", inv = 4, invTag = { tag = "caryatid prime", inv = 3 } },
+{ name = "Poison Blood", desc = "", toxinReroll = 1 },
+{ name = "Regenerate", desc = "", action = "S", type = "utility", statuses = { "active" },
+regen = { roll = 4, heal = 1 } },
+{ name = "Lands On Their Feet", desc = "", aka = { "Lands On Its Feet" }, fallLess = 3 },
+{ name = "Combat Chems Stash", desc = "", aka = { "Combat Chem Stash" },
+chems = { dice = 3, stat = "A", low = 1, set = 1 } },
+{ name = "Rule Of Iron", desc = "", bottleReroll = true },
+{ name = "Erratic Movement", desc = "", erratic = { stat = "M", base = 3, dice = 3 } },
+{ name = "Ambush Predator", desc = "", action = "D", type = "utility", label = "Fade", statuses = { "active" } },
+{ name = "Small Target", desc = "", smallTarget = -1 },
+{ name = "Ashwing Lure", desc = "", action = "S", type = "utility", label = "Deploy Lure",
+statuses = { "active" } },
 }
 RULES.accessories = {
 { name = "Focusing Crystal" },
@@ -614,6 +632,7 @@ knockback = 1,
 rapidOneHit = false,
 unstableAll = true,
 saveFails = 2,
+weaponInv = { { name = "Mirror Shield", tierInv = { false, 6, 6, 5 } } },
 coverShort = 1,
 coverLong = 2,
 coverTemplate = 1,
@@ -628,7 +647,7 @@ RULES.PARTS = {
 actionTypes = "map", actions = "key", statusActions = "map", conditions = "key",
 skills = "name", wargear = "name", statRolls = "map", limits = "map",
 traits = "map", injury = "map", injuryDice = "list", firepower = "list",
-cfg = "values", accessories = "name",
+cfg = "values", accessories = "name", abilities = "name",
 }
 function RULES.copy(v)
 if type(v) ~= "table" then return v end
@@ -791,6 +810,10 @@ rules = { cfg = { dicePause = 4.5 } } },
 offDesc = "Nothing shows who is in range before an action is taken: distances are judged by eye.",
 desc = "The cursor on Group Activation or Distribute Ammo highlights friendly fighters within range.",
 rules = { cfg = { preMeasure = true } } },
+{ id = "all_play", off = "Players on the Scoreboard play", name = "All Players play", gameplay = true,
+offDesc = "Once two players' gangs are on the side panels, only they play: everyone else seated only watches.",
+desc = "Every seated player plays, whoever is on the side panels: for games of three or more gangs.",
+rules = nil },
 { id = "performance", off = "Quality Mode", name = "Performance Mode", gameplay = true,
 offDesc = "The UI Card dynamically rotates with the camera.",
 desc = "The UI Card updates once after rotating the camera.",
@@ -1005,7 +1028,8 @@ for chars, em in pairs({ [" ijlI.,|'"] = 0.278, ["ft():-!;[]/"] = 0.333, r = 0.3
 W = 0.944, ["@"] = 0.975 }) do
 for c in chars:gmatch(".") do SHAPE.EM[c] = em end
 end
-SHAPE.SIGNS = { { "︎", "" }, { "✉", "G" }, { "●", "n" }, { "○", "n" }, { "°", "r" }, { "▲", "W" }, { "▼", "W" } }
+SHAPE.SIGNS = { { "︎", "" }, { "✉", "G" }, { "●", "n" }, { "○", "n" }, { "°", "r" }, { "▲", "W" }, { "▼", "W" },
+{ "◄", "W" }, { "►", "W" } }
 function SHAPE.width(s, size)
 s = tostring(s or "")
 for _, sign in ipairs(SHAPE.SIGNS) do s = s:gsub(sign[1], sign[2]) end
@@ -1106,11 +1130,11 @@ asking = false, token = 0,
 local SETUP = {
 ROWS = {
 { label = "Map Size", map = true },
-{ label = "Roll for Deployment", key = "deployment", say = "Deployment", deploy = true,
+{ label = "Roll for Deployment", key = "deployment", say = "Deployment", deploy = true, cycle = true,
 results = { "Sniping Range", "Face Off", "Stand Off", "Ambush", "Free for All", "Chance Encounter" } },
-{ label = "Roll for Objective", key = "objective", say = "Objective",
+{ label = "Roll for Objective", key = "objective", say = "Objective", cycle = true,
 results = { "King of the Hive", "Turf War", "Tunnel Clash", "Object Lesson", "Flank 'em", "Burn Them Out" } },
-{ label = "Roll for Crews", key = "crews", say = "Crew",
+{ label = "Roll for Crews", key = "crews", say = "Crew", cycle = true,
 results = { "Hybrid (3 + D3) - Reinforcements (5) - D3 per Round", "Custom (10)", "Hybrid (3 + 4)",
 "Attacker: Hybrid (4 + 4)  ||  Defender: Custom (3) - Reinforcements (7) - D3 per Round",
 "Custom (5)", "Hybrid (D3 + 5)" },
@@ -1130,20 +1154,31 @@ HEAD = 48, HEAD_FONT = 30,
 TOP = 76, BOTTOM = 18, INSET = 26, GAP = 7, CUT = 12,
 FONT = 18, START_FONT = 22,
 TOOL_W = 34, TOOL_GAP = 6, TOOL_CUT = 6, TOOL_FONT = 13, ARROW_FONT = 10,
+CYCLE_W = 26, CYCLE_GAP = 5, CYCLE_FONT = 14,
 ATTACKER = "#E0B830", DEFENDER = "#2BB3AD",
 SAY = { 1, 0.85, 0.4 },
 }
 function SETUP.place(k)
-local col, n = LAYOUT.MID, #SETUP.ROWS
+local col, n, row = LAYOUT.MID, #SETUP.ROWS, SETUP.ROWS[k]
 local x0, x1 = col[1] + SETUP.INSET, col[3] - SETUP.INSET
 local h = (col[4] - SETUP.BOTTOM - SETUP.TOP - (n - 1) * SETUP.GAP) / n
 local y0 = SETUP.TOP + (k - 1) * (h + SETUP.GAP)
-if not SETUP.ROWS[k].deploy then return { x0, y0, x1, y0 + h } end
+if not (row.deploy or row.cycle) then return { x0, y0, x1, y0 + h } end
+local tools = {}
+if row.cycle then
+local cw, g = SETUP.CYCLE_W, SETUP.CYCLE_GAP
+tools.prev = { x0, y0, x0 + cw, y0 + h }
+tools.next = { x1 - cw, y0, x1, y0 + h }
+x0, x1 = x0 + cw + g, x1 - cw - g
+end
+if row.deploy then
 local tw, g = SETUP.TOOL_W, SETUP.TOOL_GAP
-return { x0, y0, x1 - 2 * (tw + g), y0 + h },
-{ turn = { x1 - 2 * tw - g, y0, x1 - tw - g, y0 + h },
-up = { x1 - tw, y0, x1, y0 + h / 2 - 2 },
-down = { x1 - tw, y0 + h / 2 + 2, x1, y0 + h } }
+tools.turn = { x1 - 2 * tw - g, y0, x1 - tw - g, y0 + h }
+tools.up = { x1 - tw, y0, x1, y0 + h / 2 - 2 }
+tools.down = { x1 - tw, y0 + h / 2 + 2, x1, y0 + h }
+x1 = x1 - 2 * (tw + g)
+end
+return { x0, y0, x1, y0 + h }, tools
 end
 function SETUP.side(n)
 local team = TEAM.of(n)
@@ -1157,10 +1192,10 @@ local text = row.key == "crews" and row.results[SETUP.rolled.crews or 0]
 if text then
 local out = {}
 for part in (text .. "||"):gmatch("(.-)||") do
-local each = part:match("Reinforcements %(%d+%) %- (%S+) per Round")
+local limit, each = part:match("(Reinforcements %(%d+%)) %- (%S+) per Round")
 if each then
 local who = trim(part):match("^(%a+):")
-out[#out + 1] = (who and who .. ": " or "") .. "Reinforcements - " .. each
+out[#out + 1] = (who and who .. ": " or "") .. limit .. " - " .. each
 end
 end
 return #out > 0 and table.concat(out, ", ") or nil
@@ -1191,15 +1226,22 @@ local out = { string.format('<Panel id="setupPanel" active="%s" width="%d" heigh
 tostring(turn < 1), PANEL_W, PANEL_H),
 SHAPE.text((col[1] + col[3]) / 2, SETUP.HEAD, col[3] - col[1] - 80, SETUP.HEAD_FONT * 1.4, "GAME SETUP",
 SETUP.HEAD_FONT, LOOK.HEAD) }
-local cut = { SETUP.CUT, 0, SETUP.CUT, 0 }
+local c = SETUP.CUT
+local cut, square = { c, 0, c, 0 }, { 0, 0, 0, 0 }
+local arrow = { fill = LOOK.BUTTONS.plain.fill, line = LOOK.GOLD, ink = LOOK.GOLD }
 for k, row in ipairs(SETUP.ROWS) do
 local box, tools = SETUP.place(k)
 local text, size = SETUP.view(k)
-out[#out + 1] = SHAPE.button({ box = box, cut = cut, look = row.start and "gold" or "plain", label = text,
+out[#out + 1] = SHAPE.button({ box = box, cut = row.cycle and square or cut, look = row.start and "gold" or "plain", label = text,
 size = size, fit = false, fn = row.start and "onAdvanceTurn" or "onSetup",
 btn = "setupBtn_" .. k, txt = "setupTxt_" .. k })
-if tools then
-local square = { 0, 0, 0, 0 }
+if tools and tools.prev then
+out[#out + 1] = SHAPE.button({ box = tools.prev, cut = { c, 0, 0, 0 }, look = arrow, label = "◄",
+size = SETUP.CYCLE_FONT, fit = false, fn = "onSetupCycle", btn = "setupPrev_" .. k })
+out[#out + 1] = SHAPE.button({ box = tools.next, cut = { 0, 0, c, 0 }, look = arrow, label = "►",
+size = SETUP.CYCLE_FONT, fit = false, fn = "onSetupCycle", btn = "setupNext_" .. k })
+end
+if tools and tools.turn then
 out[#out + 1] = SHAPE.button({ box = tools.turn, cut = { SETUP.TOOL_CUT, 0, SETUP.TOOL_CUT, 0 }, label = "90°",
 size = SETUP.TOOL_FONT, fit = false, fn = "onDeployTool", btn = "deployTurn" })
 out[#out + 1] = SHAPE.button({ box = tools.up, cut = square, label = "▲", size = SETUP.ARROW_FONT,
@@ -1750,7 +1792,8 @@ end
 end
 if not gone and (ld or info.name) then
 out[#out + 1] = { name = info.name or obj.getName(), ld = ld, loner = info.loner == true,
-will = tonumber(info.ironWill) or 0 }
+will = tonumber(info.ironWill) or 0,
+reroll = info.bottleReroll and tostring(info.bottleReroll) or nil }
 end
 end
 end
@@ -2114,6 +2157,7 @@ TEAM.say(gone, "leaving", team)
 TEAM.apply(true)
 end
 function TEAM.playing()
+if HOMEBREW.on.all_play then return nil end
 local steams, colors, sides, people = {}, {}, 0, 0
 for n = 1, 2 do
 local known = false
@@ -2183,10 +2227,14 @@ end
 function TEAM.tellCards(force)
 local msg = TEAM.playingMsg()
 local sig = msg.all and "all" or table.concat(msg.colors, ",")
-if sig == TEAM.told and not force then return end
+if sig == TEAM.told and not force then return nil end
 TEAM.told = sig
+local told = 0
 local ok, objs = pcall(function() return getObjectsWithTag(IMPORT_TAG) end)
-for _, obj in ipairs(ok and type(objs) == "table" and objs or {}) do callIfHas(obj, "setPlaying", msg) end
+for _, obj in ipairs(ok and type(objs) == "table" and objs or {}) do
+if callIfHas(obj, "setPlaying", msg) then told = told + 1 end
+end
+return told
 end
 local function seatsMoved() Wait.time(function() TEAM.tellCards() end, 0.5) end
 function onPlayerChangeColor() seatsMoved() end
@@ -2565,23 +2613,34 @@ local key = BOTTLE.key(gang)
 if BOTTLE.due[key] == "due" then BOTTLE.due[key] = "done" end
 BOTTLE.drawSlot(sl)
 local color = player and player.color or nil
-BOTTLE.throw(n, color, function(faces, digital)
+local iron = nil
+for _, f in ipairs(target and BOTTLE.fighters(gang) or {}) do iron = iron or (f.reroll and f) end
+local function read(faces, digital, again)
 local total = faces[1] + faces[2]
 local verdict = nil
+local head = again and string.format("Bottle Check (2D6, re-rolled: %s)", again) or "Bottle Check (2D6)"
 if not target then
 verdict = "no Ld to test against (set one on the Ld diamond)"
 elseif total <= target then
 verdict = string.format("needs %d or less%s: PASS -- the gang holds its nerve",
 target, who and (" (" .. who .. ")") or "")
+elseif iron and not again then
+DICE.announce(string.format("[%s] %s: %d + %d = %d, needs %d or less: FAIL -- re-rolled (%s's %s)%s",
+gang, head, faces[1], faces[2], total, target, iron.name, iron.reroll,
+digital and " (rolled digitally)" or ""), { 1, 0.55, 0.2 })
+return BOTTLE.throw(n, color, function(f2, d2)
+read(f2, d2, string.format("%s, %s", iron.reroll, tostring(total)))
+end)
 else
 verdict = string.format("needs %d or less%s: FAIL%s -- %s of %s must leave the battlefield",
 target, who and (" (" .. who .. ")") or "", total == 12 and " (a natural 12)" or "",
 total == 12 and "2 models" or "1 model", gang)
 end
-DICE.announce(string.format("[%s] Bottle Check (2D6): %d + %d = %d, %s%s", gang, faces[1], faces[2], total,
+DICE.announce(string.format("[%s] %s: %d + %d = %d, %s%s", gang, head, faces[1], faces[2], total,
 verdict, digital and " (rolled digitally)" or ""),
 (target and total <= target) and { 0.3, 1, 0.4 } or { 1, 0.35, 0.3 })
-end)
+end
+BOTTLE.throw(n, color, function(faces, digital) read(faces, digital) end)
 end
 local function everyFighter(fn, arg)
 local skip, updated = {}, 0
@@ -2658,6 +2717,20 @@ DICE.announce(string.format("%s%s: %s%s", CHAT_PREFIX, row.say, row.results[face
 digital and " (rolled digitally)" or ""), SETUP.SAY)
 if row.deploy then DEPLOY.spawn(faces[1], row.results[faces[1]]) end
 end })
+end
+function onSetupCycle(player, value, id)
+if TEAM.refuse(player) then return end
+local dir, k = tostring(id or ""):match("^setup(%a+)_(%d+)$")
+k = tonumber(k)
+local row = k and SETUP.ROWS[k]
+if not (row and row.cycle and row.results) or SETUP.rolling[k] then return end
+local n, face = #row.results, SETUP.rolled[row.key]
+if dir == "Next" then face = face and face % n + 1 or 1
+elseif dir == "Prev" then face = face and (face - 2) % n + 1 or n
+else return end
+SETUP.rolled[row.key] = face
+SETUP.draw(k)
+if row.deploy then DEPLOY.spawn(face, row.results[face]) end
 end
 function SETUP.nextMap(k)
 local i = 1
@@ -2875,6 +2948,12 @@ self.UI.setAttribute("playSection", "active", tostring(not HOMEBREW.page))
 self.UI.setAttribute("homebrewPage", "active", tostring(HOMEBREW.page))
 SHAPE.paint("homebrewBtn", "plain", HOMEBREW.button())
 end
+function HOMEBREW.refresh()
+local changed, told = RULES.refresh()
+local moved = TEAM.tellCards()
+if moved then return true, math.max(told, moved) end
+return changed, told
+end
 function HOMEBREW.say(what, changed, told)
 printToAll(string.format("%sHomebrew: %s -- %s.", CHAT_PREFIX, what,
 changed and string.format("%d fighter(s) told", told) or "no change to the rules"), { 1, 0.7, 0.2 })
@@ -2899,7 +2978,7 @@ end
 end
 HOMEBREW.show(false)
 if #what == 0 then return false end
-local changed, told = RULES.refresh()
+local changed, told = HOMEBREW.refresh()
 HOMEBREW.say(table.concat(what, ", "), changed, told)
 return true
 end
@@ -2912,7 +2991,7 @@ HOMEBREW.on[id] = on == true or nil
 HOMEBREW.pick[id] = HOMEBREW.on[id]
 HOMEBREW.draw(i)
 SHAPE.paint("homebrewBtn", "plain", HOMEBREW.button())
-local changed, told = RULES.refresh()
+local changed, told = HOMEBREW.refresh()
 HOMEBREW.say(hbText(on and set.name or set.off), changed, told)
 return true
 end
@@ -3079,225 +3158,4 @@ TEAM.tag()
 if TEAM.playingMsg().all then TEAM.told = "all" else TEAM.tellCards(true) end
 Wait.time(BOTTLE.tick, BOTTLE.POLL, -1)
 if next(RULES.active) then Wait.frames(function() RULES.push(RULES.STAGGER) end, 2) end
-end
-
--- ===========================================================================
--- Everything below this line is updater/updater.lua, pasted unchanged.
--- ===========================================================================
-
---[[ =========================================================================
-  SELF-UPDATE BLOCK for keeping tools hosted via Github up to date.
-  Source: https://github.com/Antaresx101/TTS_tools   (MIT)
-
-  When using any of my tools with this functionality, in TabletopSimulator,
-  typing "!update" in the chat as the host will automatically update all such
-  tools in the session with the newest version (if it isn´t on it already).
-
-  A tool is one file. Where it has an on-screen UI, that layout travels
-  inside the script and goes on when the object loads, so an update is one
-  download and one write, and cannot leave half a tool behind.
-
-  Nothing happens until you ask. Loading a mod sends no requests and changes no
-  scripts, it is triggered manually always.
-========================================================================== ]]
-
--- CONFIG -- running someone else's tool and want it left exactly where it is:
--- Stop Updates permanently: set SELF_UPDATE to false and nothing below ever runs.
--- Adopting the block: set the three TOOL_ values.
--- Forking the repo: change REPO_BASE, the only string here that names a host.
-local SELF_UPDATE    = true                    -- false pins this copy for good
-local REPO_BASE      = "https://raw.githubusercontent.com/Antaresx101/TTS_tools/main"
-local TOOL_ID        = "mundane-controller"
-local TOOL_VERSION   = "3.1.1"                 -- bumped with manifest.json
-local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-controller"
-
--- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
--- pages and truncated bodies; any file carrying this block is usually bigger
--- than that. scripts/validate.py enforces it at publish time.
-local MIN_BYTES     = 1024
-local APPLY_TIMEOUT = 20                       -- seconds to wait for a safe moment
-local UI_FRAMES     = 5                        -- frames a layout takes to go live
-local SPREAD        = 8                        -- seconds to smear checks across
-local CHAT_COMMAND  = "!update"                -- host types it, every copy hears
-local LABEL         = "[" .. TOOL_ID .. "] "   -- four tools, four named voices
-
-local function report(msg)   -- host console only; never chat for everyone
-  print("[" .. TOOL_ID .. " " .. TOOL_VERSION .. "] " .. msg)
-end
-
-local function url(file)     -- ?ts= defeats the ~5 minute raw.github cache
-  return REPO_BASE .. "/tools/" .. TOOL_ID .. "/" .. file .. "?ts=" .. os.time()
-end
-
--- Plain X.Y.Z only; a suffix such as "-rc1" is ignored. Each part has to stay
--- under 1000, which holds for every version this repo will ever publish.
-local function rank(v)
-  local a, b, c = string.match(tostring(v), "^(%d+)%.(%d+)%.(%d+)")
-  return (tonumber(a) or 0) * 1000000 + (tonumber(b) or 0) * 1000 + (tonumber(c) or 0)
-end
-
--- Every release newer than this copy, newest first, as the lines that hang
--- under the update message: a copy that sat out three releases sees all
--- three on update, thats why the manifest carries a history. Notes are one string
--- or a list of them; anything else renders as nothing.
-local function whatsNew(m)
-  local out = ""
-  local function add(r)
-    if type(r) ~= "table" or rank(r.version) <= rank(TOOL_VERSION) then return end
-    local notes = type(r.notes) == "string" and { r.notes } or r.notes
-    if type(notes) ~= "table" then return end
-    for _, n in ipairs(notes) do out = out .. "\n  - " .. tostring(n) end
-  end
-  add(m.stable)
-  for _, r in ipairs(type(m.history) == "table" and m.history or {}) do add(r) end
-  return out
-end
-
--- One message per tool: three dice rollers on a table are three scripts that
--- cannot see each other, so the first to speak leaves what it said here and
--- the rest read it and keep quiet. Two strings named after this tool are all
--- the block does with Global: one for an install, one for whichever answer.
-local GLOBAL_KEY = "SELFUPDATE_" .. string.gsub(TOOL_ID, "%W", "_")
-local function once(suffix, value, msg)
-  local key = GLOBAL_KEY .. suffix
-  local ok, said = pcall(function() return Global.getVar(key) end)
-  if ok and said == value then return end
-  pcall(function() Global.setVar(key, value) end)
-  broadcastToAll(msg, {0.6, 0.9, 0.6})
-end
-
--- Writes the new script and reloads only while the object is idle. If it never
--- goes idle we still write, and the new script starts on the next load. The
--- tool's UI rides inside the script, so there is nothing else here to write.
-local function apply(code, version, notes)
-  local function idle()
-    return self.held_by_color == nil and not self.isSmoothMoving()
-       and not self.spawning
-  end
-  local function commit(withReload)
-    -- Carry the tool's own saved state across the reload, if it keeps any.
-    pcall(function()
-      if type(onSave) == "function" then self.script_state = onSave() end
-    end)
-    self.setLuaScript(code)              -- WRITE: the only script write, on self
-    once("", version, LABEL .. "updated to v" .. version .. notes)
-    if withReload then
-      self.reload()                  -- self is invalid after this line
-    else
-      report("v" .. version .. " written; it starts on the next load")
-    end
-  end
-  Wait.condition(function() commit(true) end, idle, APPLY_TIMEOUT,
-                 function() commit(false) end)
-end
-
--- The loop guard: writing back what is already running would reload forever.
--- One file is the whole tool now, so one comparison covers it.
-local function install(code, version, notes)
-  if code == self.getLuaScript() then
-    return report("already running this code")
-  end
-  apply(code, version, notes)
-end
-
-local function onPayload(req, version, notes)
-  if req.is_error or req.response_code ~= 200 then return end   -- silently
-  local code = req.text or ""
-  -- Three of the four gates: long enough, signed for this tool, and whole.
-  -- The loop guard is the fourth. Any failure leaves the object as it is.
-  if #code < MIN_BYTES then return report("rejected: shorter than MIN_BYTES") end
-  if not string.find(code, TOOL_SIGNATURE, 1, true) then
-    return report("rejected: TOOL_SIGNATURE missing")
-  end
-  -- The block's last function, named in halves so this line cannot match
-  -- itself: the payload carries this file too, and a search for the whole
-  -- literal would find the search. Finding the real one proves the body
-  -- arrived to its last line rather than stopping somewhere in the middle.
-  if not string.find(code, "function Updater_" .. "stateVersion", 1, true) then
-    return report("rejected: cut short before the end of the block")
-  end
-  install(code, version, notes)
-end
-
--- Answers: the repository is not there (offline, blocked, moved, private, 404),
--- or nothing needs fetching because this copy is the published one.
--- Once per tool per asking, either way. A manifest that arrives but will not
--- parse goes to the host console instead: the repository is alive so it´s on that author.
-local function onManifest(req)
-  if req.is_error or req.response_code ~= 200 then
-    return once("_ANSWER", "offline", LABEL .. "could not reach its repository ("
-                .. tostring(req.error or req.response_code) .. ")")
-  end
-  local ok, m = pcall(JSON.decode, req.text)
-  if not ok or type(m) ~= "table" or type(m.stable) ~= "table" then
-    return report("manifest unreadable")
-  end
-  local version = tostring(m.stable.version)
-  if rank(version) <= rank(TOOL_VERSION) then            -- nothing to fetch
-    return once("_ANSWER", "current", LABEL .. "up to date at v" .. TOOL_VERSION)
-  end
-  local notes = whatsNew(m)
-  WebRequest.get(url("tool.lua"), function(r) onPayload(r, version, notes) end)
-end
-
--- Seconds to hold this object's request for: over 0, under SPREAD, the same
--- number every session for any one object. Folded by hand because this Lua
--- rejects tonumber(guid, 36), and math.random belongs to the tool above.
-local function stagger()
-  local guid, n = tostring(self.getGUID() or ""), 0
-  for i = 1, #guid do n = (n * 31 + string.byte(guid, i)) % 100003 end
-  return (n % (SPREAD * 100 - 1) + 1) / 100
-end
-
--- One check, now. The chat command calls this, and so can the tool above:
--- from its own code, or from Global with obj.call("Updater_check"). The tool
--- needs no call of its own for the command below to work.
-function Updater_check()
-  if not SELF_UPDATE then return end
-  -- A fresh ask, a fresh answer: every copy clears the flag in this frame,
-  -- long before the first reply can come back.
-  pcall(function() Global.setVar(GLOBAL_KEY .. "_ANSWER", "") end)
-  Wait.time(function() WebRequest.get(url("manifest.json"), onManifest) end,
-            stagger())
-end
-
--- The tool's UI, spliced in above this block as TOOL_XML by scripts/validate.py
--- and applied here rather than kept on the object. One file, one write: an
--- update cannot land half a tool, because there are no halves. The tool's own
--- onLoad runs first, so whatever it registers - the custom assets a layout
--- names by image="", for one - is in place before the layout that wants them.
--- A tool with no UI declares no TOOL_XML and this does nothing at all.
-local toolLoad = onLoad
-function onLoad(saved)
-  if type(toolLoad) == "function" then toolLoad(saved) end
-  if not TOOL_XML then return end
-  self.UI.setXml(TOOL_XML)                        -- WRITE: the only UI write
-  -- setXml is queued, and the elements it creates are not addressable in this
-  -- frame or the next: setValue and setAttribute on them do nothing, and say
-  -- nothing. A tool that fills its layout in at load does that from onUIReady
-  -- and never has to guess a delay of its own - this is the only place that
-  -- number lives, so getting it wrong is one edit rather than one per tool.
-  if type(onUIReady) == "function" then Wait.frames(onUIReady, UI_FRAMES) end
-end
-
--- Chat reaches object scripts, not just the Global one, so every copy on the
--- table hears the host's command for itself and checks itself: no object ever
--- speaks to another, and nothing has to be added to the Global script. The
--- only thing read out of chat is whether the line is exactly CHAT_COMMAND from
--- someone with admin. Whatever onChat the tool above defined is captured here
--- and still called with everything, so this cannot eat a tool's own commands.
-local toolChat = onChat
-function onChat(message, player)
-  if SELF_UPDATE and message == CHAT_COMMAND and player and player.admin then
-    Updater_check()
-  end
-  if type(toolChat) == "function" then return toolChat(message, player) end
-end
-
--- Optional migration hook. Returns the version that wrote the saved state and
--- the version running now; do any migrating in the tool above, not here.
-function Updater_stateVersion(saved)
-  local ok, t = pcall(JSON.decode, saved or "")
-  local v = (ok and type(t) == "table") and t.version or nil
-  return v, TOOL_VERSION
 end
