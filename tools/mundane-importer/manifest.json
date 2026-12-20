@@ -1,12 +1,20 @@
 {
   "stable": {
-    "version": "4.2.0",
+    "version": "4.3.1",
     "notes": [
-    "Performance improvements and adjustments for TTS 2.0+",
+    "Effects and Sounds added!",
+    "Better visibility for condition icons",
     "Bug fixes"
     ]
   },
   "history": [
+      {
+    "version": "4.2.0",
+    "notes": [
+    "Performance improvements and adjustments for TTS 2.0+",
+    "Bug fixes"
+      ]
+    },
       {
     "version": "4.1.0",
     "notes": [

@@ -490,9 +490,14 @@ local PANEL = { position = "0 450 -5", rotation = "0 0 180", scale = "1 1 1" }
 local TEMPLATES_URL = ""
 local TEMPLATES_SOON = "...coming soon"
 local CHANGELOG = {
+{ version = "4.3.0", note = "Major Update", changes = {
+"Effects and Sounds added!",
+"Better visibility for condition icons",
+"Bug fixes"
+} },
 { version = "4.2.0", note = "Major Update", changes = {
 "Performance improvements and adjustments for TTS 2.0+",
-"Bug fixes"
+"Bug fixes",
 } },
 { version = "4.1.0", note = "Major Update", changes = {
 "Visual Chain-Activation for Pets + Owners and Group Activation",
@@ -1644,7 +1649,7 @@ function mundaThin() return { imported = IMPORTED, token = MUNDA_TOKEN } end
 local SELF_UPDATE    = true                    -- false pins this copy for good
 local REPO_BASE      = "https://raw.githubusercontent.com/Antaresx101/TTS_tools/main"
 local TOOL_ID        = "mundane-importer"
-local TOOL_VERSION   = "4.2.0"                 -- bumped with manifest.json
+local TOOL_VERSION   = "4.3.1"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-importer"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
