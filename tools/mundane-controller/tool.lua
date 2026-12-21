@@ -696,6 +696,8 @@ mods = { Sv = -1 }, when = "engaged" },
 { name = "Photo-Goggles", desc = "", aka = { "Photo Goggles" }, flashMod = -2 },
 { name = "Refractor Field", desc = "", aka = { "Refractor Shield" }, inv = 5, burns = true },
 { name = "Respirator", desc = "", gasInv = 5 },
+{ name = "Ridge Walker", desc = "", aka = { "Ridgewalker", "Ridge-Walker" },
+agility = 1 },
 { name = "Stimm-Slug Stash", desc = "", aka = { "Stim-Slug Stash" },
 action = "F", type = "utility", label = "Stimm-Slug", once = true,
 boost = { M = 2, S = 2, T = 2 }, reaction = { roll = 1, wounds = 1 } },
@@ -17072,6 +17074,8 @@ mods = { Sv = -1 }, when = "engaged" },
 { name = "Photo-Goggles", desc = "", aka = { "Photo Goggles" }, flashMod = -2 },
 { name = "Refractor Field", desc = "", aka = { "Refractor Shield" }, inv = 5, burns = true },
 { name = "Respirator", desc = "", gasInv = 5 },
+{ name = "Ridge Walker", desc = "", aka = { "Ridgewalker", "Ridge-Walker" },
+agility = 1 },
 { name = "Stimm-Slug Stash", desc = "", aka = { "Stim-Slug Stash" },
 action = "F", type = "utility", label = "Stimm-Slug", once = true,
 boost = { M = 2, S = 2, T = 2 }, reaction = { roll = 1, wounds = 1 } },
@@ -21951,7 +21955,7 @@ local okT, thin = pcall(function() return o.getVar("MUNDA_THIN") end)
 if okS and stamp ~= nil and not (okT and thin) then n = n + 1 end
 end
 if n > 0 then
-printToAll(CHAT_PREFIX .. string.format("%d fighter(s) still carry a card of their own: press Convert Cards "
+printToAll(CHAT_PREFIX .. string.format("%d fighter(s) still carry a card of their own: press Update Cards "
 .. "on the Mundane Importer (Start Game and End Round convert them too).", n), { 1, 0.7, 0.2 })
 end
 return n
@@ -22092,7 +22096,7 @@ end
 local SELF_UPDATE    = true                    -- false pins this copy for good
 local REPO_BASE      = "https://raw.githubusercontent.com/Antaresx101/TTS_tools/main"
 local TOOL_ID        = "mundane-controller"
-local TOOL_VERSION   = "4.3.1"                 -- bumped with manifest.json
+local TOOL_VERSION   = "4.4.0"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-controller"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
