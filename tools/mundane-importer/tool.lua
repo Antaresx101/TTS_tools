@@ -490,6 +490,11 @@ local PANEL = { position = "0 450 -5", rotation = "0 0 180", scale = "1 1 1" }
 local TEMPLATES_URL = ""
 local TEMPLATES_SOON = "...coming soon"
 local CHANGELOG = {
+{ version = "4.5.0", note = "Major Update", changes = {
+"Tons of new, smaller additions and corrections",
+"Support for XP tracking and objective control",
+"Bug fixes and performance improvements"
+} },
 { version = "4.4.0", note = "Major Update", changes = {
 "New fighter picker interface",
 "Minor additions"
@@ -1005,7 +1010,7 @@ local role, owner = splitOwner(f.role)
 local ftype, rank, category = splitRole(role)
 return {
 name = f.name, rank = rank or "None", ftype = ftype ~= "" and ftype or "None", category = category,
-role = role, owner = owner, rating = f.rating,
+role = role, owner = owner or f.petOf, rating = f.rating,
 skills = f.skills or "", wargear = f.wargear or "",
 rules = f.rules,
 note = f.note,
@@ -1158,6 +1163,20 @@ local ok, fighters, gang, gangType = pcall(parseExport, rawText)
 if not ok then
 printToAll(IMPORT_PREFIX .. "Parse error: " .. tostring(fighters), { 1, 0.2, 0.2 })
 return nil
+end
+local function plain(s) return (tostring(s or ""):lower():gsub("[^%w]", "")) end
+for _, f in ipairs(fighters) do
+local role, owner = splitOwner(f.role)
+local kind, tags = tostring(role or ""):match("^(.-)•(.*)$")
+if not owner and kind and ("," .. tags .. ","):lower():find(",%s*pet%s*,") then
+local found, n = nil, 0
+for _, o in ipairs(fighters) do
+local has = false
+for item in ((o.wargear or "") .. ","):gmatch("([^,]*),") do has = has or plain(item) == plain(kind) end
+if has and o ~= f then found, n = o.name, n + 1 end
+end
+if n == 1 then f.petOf = found end
+end
 end
 return fighters, gang, gangType
 end
@@ -2005,7 +2024,7 @@ function mundaThin() return { imported = IMPORTED, token = MUNDA_TOKEN } end
 local SELF_UPDATE    = true                    -- false pins this copy for good
 local REPO_BASE      = "https://raw.githubusercontent.com/Antaresx101/TTS_tools/main"
 local TOOL_ID        = "mundane-importer"
-local TOOL_VERSION   = "4.4.0"                 -- bumped with manifest.json
+local TOOL_VERSION   = "4.5.0"                 -- bumped with manifest.json
 local TOOL_SIGNATURE = "TTS-SELFUPDATE:mundane-importer"
 
 -- Fixed conventions. MIN_BYTES only has to be large enough to throw out error
